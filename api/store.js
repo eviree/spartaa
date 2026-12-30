@@ -1,0 +1,31 @@
+const {createHmac}=require('crypto'),E=process.env;
+const db=(...c)=>fetch(E.KV_REST_API_URL,{method:'POST',headers:{Authorization:'Bearer '+E.KV_REST_API_TOKEN},body:JSON.stringify(c)}).then(r=>r.json()).then(r=>{if(r.error)throw Error(r.error);return r.result});
+const reviews=async()=>{const h=await db('HGETALL','reviews')||[];return h.filter((_,i)=>i%2).map(x=>JSON.parse(x)).sort((a,b)=>b.at-a.at)};
+const sign=t=>createHmac('sha256',E.ADMIN_PASSWORD).update(String(t)).digest('hex');
+module.exports=async(req,res)=>{
+ const send=(o,s=200)=>res.status(s).json(o);res.setHeader('Cache-Control','no-store');
+ try{
+  const ADMIN=E.ADMIN_EMAIL||'spartaclo@gmail.com',ip=String(req.headers['x-forwarded-for']||'').split(',')[0];
+  if(!E.KV_REST_API_URL||!E.ADMIN_PASSWORD)return send({error:'Server not set up: add the database and ADMIN_PASSWORD'},500);
+  const data={items:{},added:[],codes:[],banner:'',...JSON.parse(await db('GET','sparta')||'{}')},{codes,...open}=data;
+  if(req.method==='GET'){res.setHeader('Content-Type','application/javascript; charset=utf-8');return res.end('window.STORE='+JSON.stringify({...open,reviews:(await reviews()).filter(r=>r.ok)}))}
+  const b=req.body||{};
+  if(b.action==='ping'){const now=Date.now(),id=String(b.id).slice(0,20),page=String(b.page||'').slice(0,30);
+   const count=async k=>{await db('ZADD',k,now,id);await db('ZREMRANGEBYSCORE',k,0,now-70000);await db('EXPIRE',k,120);return db('ZCARD',k)};
+   return send({online:await count('on'),viewing:page?await count('v:'+page):0})}
+  if(b.action==='review'){const name=String(b.name||'').trim().slice(0,40),text=String(b.text||'').trim().slice(0,240),stars=Math.min(5,Math.max(1,b.stars|0));
+   if(!name||!text)return send({error:'Write your name and review'},400);
+   const n=await db('INCR','rl:'+ip);if(n==1)await db('EXPIRE','rl:'+ip,3600);if(n>3)return send({error:'Please try again later'},429);
+   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db('HSET','reviews',id,JSON.stringify({id,name,text,stars,at:Date.now(),ok:0}));return send({ok:1})}
+  if(b.action==='redeem'){const c=codes.find(c=>c.on&&c.code===String(b.code).trim().toUpperCase());return c?send({code:c.code,pct:c.pct}):send({error:'Invalid code'},404)}
+  if(b.action==='login'){const key='fail:'+ip;
+   if(+await db('GET',key)>=5)return send({error:'Too many tries. Wait 15 minutes.'},429);
+   if(String(b.email).trim().toLowerCase()!==ADMIN.toLowerCase()||b.password!==E.ADMIN_PASSWORD){await db('INCR',key);await db('EXPIRE',key,900);return send({error:'Wrong email or password'},401)}
+   const x=Date.now()+288e5;return send({token:x+'.'+sign(x)})}
+  const [x,mac]=String(req.headers.authorization||'').split('.');
+  if(!(x>Date.now())||mac!==sign(x))return send({error:'Please log in again'},401);
+  if(b.action==='rev'){if(b.del)await db('HDEL','reviews',b.id);else{const r=JSON.parse(await db('HGET','reviews',b.id));r.ok=b.ok?1:0;await db('HSET','reviews',b.id,JSON.stringify(r))}return send({ok:1})}
+  if(b.action==='save'){delete b.data.reviews;await db('SET','sparta',JSON.stringify(b.data));return send({ok:1})}
+  send({...data,reviews:await reviews()});
+ }catch(e){send({error:'Server error'},500)}
+};
