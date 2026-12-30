@@ -1,8 +1,9 @@
-const {createHmac}=require('crypto'),E=process.env;
+import {createHmac} from 'crypto';
+const E=process.env;
 const db=(...c)=>fetch(E.KV_REST_API_URL,{method:'POST',headers:{Authorization:'Bearer '+E.KV_REST_API_TOKEN},body:JSON.stringify(c)}).then(r=>r.json()).then(r=>{if(r.error)throw Error(r.error);return r.result});
 const reviews=async()=>{const h=await db('HGETALL','reviews')||[];return h.filter((_,i)=>i%2).map(x=>JSON.parse(x)).sort((a,b)=>b.at-a.at)};
 const sign=t=>createHmac('sha256',E.ADMIN_PASSWORD).update(String(t)).digest('hex');
-module.exports=async(req,res)=>{
+export default async(req,res)=>{
  const send=(o,s=200)=>res.status(s).json(o);res.setHeader('Cache-Control','no-store');
  try{
   const ADMIN=E.ADMIN_EMAIL||'spartaclo@gmail.com',ip=String(req.headers['x-forwarded-for']||'').split(',')[0];
