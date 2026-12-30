@@ -659,31 +659,30 @@ stars.forEach(b=>b.onclick=()=>{n=+b.dataset.n;stars.forEach((x,i)=>x.classList.
 form.onsubmit=async e=>{e.preventDefault();try{await post({action:'review',stars:n,...Object.fromEntries(new FormData(form))});form.reset();msg.textContent='Thank you! It shows after approval.';const r=form.getBoundingClientRect();
 for(let i=0;i<24;i++){const s=document.createElement('i');s.textContent='★';s.style.cssText=`position:fixed;z-index:30;pointer-events:none;color:#ffb020;font-size:26px;left:${r.left+r.width/2}px;top:${r.top+r.height/2}px`;document.body.append(s);const a=i/24*6.283,d=120+i%3*60;s.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(360deg)`,opacity:0}],{duration:1100,easing:'ease-out'}).onfinish=()=>s.remove()}}catch(x){msg.textContent=x.message||'Could not send. Try on the live site.'}};
 const pill=document.createElement('div');pill.id='onl';pill.hidden=true;document.body.append(pill);
-// Real browsing activity. Requires backend support for action:'presence'.
-// A stable browser session ID prevents refreshes from creating extra visitors.
+// Live browsing activity: connects to the existing /api/store action:'ping'.
+// sessionStorage keeps the visitor ID stable across refreshes in this tab.
 const sessionKey='sparta_presence_session';
 let sessionId='';
 try{sessionId=sessionStorage.getItem(sessionKey)||'';if(!sessionId){sessionId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2));sessionStorage.setItem(sessionKey,sessionId)}}catch{sessionId='session-'+Math.random().toString(36).slice(2)}
-const currentProduct=()=>location.hash.startsWith('#item-')?location.hash.slice(6):null;
-const productIndex=(key)=>{const fixed={navy:0,maroon:0,charcoal:0,sc:0,cream:1,black:1,white:1,jf:2};if(Object.prototype.hasOwnProperty.call(fixed,key))return fixed[key];const m=/^x(\d+)_/.exec(key);return m?3+(+m[1]):0};
+const currentProduct=()=>location.hash.startsWith('#item-')?location.hash.slice(6):'';
 let requestTimer;
 const updatePresence=async()=>{
-  try{
-    const res=await fetch('/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'presence',sessionId,productId:currentProduct(),productIndex:currentProduct()?productIndex(currentProduct()):null})});
-    if(!res.ok)throw Error('presence unavailable');
-    const data=await res.json();
-    if(!Number.isFinite(Number(data.total)))throw Error('invalid presence response');
-    const product=currentProduct(),count=product&&Number.isFinite(Number(data.product))?Number(data.product):null;
-    pill.textContent='Browsing activity · '+Number(data.total);
-    pill.hidden=false;
-    const box=product&&$('item')?.querySelector('.body2');
-    if(box){box.querySelector('.vw')?.remove();if(count!==null)box.insertAdjacentHTML('afterbegin',`<p class="vw">Browsing activity · ${count}</p>`)}
-  }catch{pill.hidden=true;const box=$('item')?.querySelector('.body2');box?.querySelector('.vw')?.remove()}
+ try{
+  const page=currentProduct();
+  const res=await fetch('/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ping',id:sessionId,page})});
+  if(!res.ok)throw Error('presence unavailable');
+  const data=await res.json();
+  if(!Number.isFinite(Number(data.online)))throw Error('invalid presence response');
+  pill.textContent='Browsing activity · '+Number(data.online);pill.hidden=false;
+  const box=page&&$('item')?.querySelector('.body2');
+  if(box){box.querySelector('.vw')?.remove();if(Number.isFinite(Number(data.viewing)))box.insertAdjacentHTML('afterbegin',`<p class="vw">Browsing activity · ${Number(data.viewing)}</p>`)}
+ }catch{pill.hidden=true;$('item')?.querySelector('.body2 .vw')?.remove()}
 };
-const ping=()=>{clearTimeout(requestTimer);updatePresence();requestTimer=setTimeout(ping,60000)};
-addEventListener('hashchange',()=>setTimeout(ping,300));
+const ping=()=>{clearTimeout(requestTimer);updatePresence();requestTimer=setTimeout(ping,30000)};
+addEventListener('hashchange',()=>setTimeout(ping,250));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
-ping()})()</script>
+ping();
+})();</script>
 <style>footer{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 0,#23252d,#0a0a0c 70%)!important;color:#d9d6cf;text-align:center;padding:72px 6vw 48px!important}
 footer::before{content:"";position:absolute;top:0;left:-50%;width:200%;height:1px;background:linear-gradient(90deg,#0000 30%,#e8c58a,#0000 70%);animation:fsh 7s ease-in-out infinite alternate}@keyframes fsh{from{transform:translateX(-18%)}to{transform:translateX(18%)}}
 footer .logo{margin:0 auto 14px;width:min(100%,560px);background:linear-gradient(100deg,#fff 35%,#e8c58a 50%,#fff 65%);background-size:250%;animation:fgl 6s linear infinite}@keyframes fgl{from{background-position:100%}to{background-position:-150%}}
