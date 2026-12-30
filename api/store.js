@@ -21,6 +21,7 @@ export default async(req,res)=>{
   if(b.action==='order'){const t=(v,n)=>String(v||'').trim().slice(0,n),o={name:t(b.name,60),phone:t(b.phone,20),address:t(b.address,250),total:Math.max(0,+b.total||0),items:(Array.isArray(b.items)?b.items:[]).slice(0,20).map(i=>({n:t(i.n,60),col:t(i.col,30),size:t(i.size,8),p:+i.p||0}))};
    if(!o.name||!o.phone||!o.items.length)return send({error:'Missing details'},400);
    const n=await db('INCR','rlo:'+ip);if(n==1)await db('EXPIRE','rlo:'+ip,3600);if(n>10)return send({error:'Please try again later'},429);
+   const cd=codes.find(c=>c.on&&c.code===String(b.code||'').trim().toUpperCase()),sum=o.items.reduce((s,i)=>s+i.p,0);o.total=sum-(cd?Math.round(sum*cd.pct/100):0);o.code=cd?cd.code:'';
    const id='SPT-'+Date.now().toString(36).toUpperCase();await db('HSET','orders',id,JSON.stringify({...o,id,at:Date.now(),status:'Pending',awb:''}));return send({ok:1})}
   if(b.action==='redeem'){const c=codes.find(c=>c.on&&c.code===String(b.code).trim().toUpperCase());return c?send({code:c.code,pct:c.pct}):send({error:'Invalid code'},404)}
   if(b.action==='login'){const key='fail:'+ip;
@@ -31,7 +32,16 @@ export default async(req,res)=>{
   if(!(x>Date.now())||mac!==sign(x))return send({error:'Please log in again'},401);
   if(b.action==='rev'){if(b.del)await db('HDEL','reviews',b.id);else{const r=JSON.parse(await db('HGET','reviews',b.id));r.ok=b.ok?1:0;await db('HSET','reviews',b.id,JSON.stringify(r))}return send({ok:1})}
   if(b.action==='order-set'){const o=JSON.parse(await db('HGET','orders',b.id));if(b.status)o.status=String(b.status);if(b.awb!=null)o.awb=String(b.awb).slice(0,40);await db('HSET','orders',b.id,JSON.stringify(o));return send({ok:1})}
-  if(b.action==='save'){delete b.data.reviews;delete b.data.orders;await db('SET','sparta',JSON.stringify(b.data));return send({ok:1})}
-  const h=await db('HGETALL','orders')||[];send({...data,reviews:await reviews(),orders:h.filter((_,i)=>i%2).map(x=>JSON.parse(x)).sort((a,b)=>b.at-a.at)});
+  const cb=async(k,path,body)=>{const r=await fetch('https://developers.carrybee.com'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Client-ID':k.id,'Client-Secret':k.secret,'Client-Context':k.context},body:body&&JSON.stringify(body)}),j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw Error('Carrybee: '+(j.message||r.status)+' '+JSON.stringify(j.causes||j.errors||''));return j.data||j};
+  if(b.action==='cb-save'||b.action==='cb-book'){try{
+   if(b.action==='cb-save'){const k={id:String(b.id).trim(),secret:String(b.secret).trim(),context:String(b.context).trim()},d=await cb(k,'/api/v2/stores'),list=d.stores||d,st=list.find(s=>s.is_default_pickup_store)||list[0];if(!st)throw Error('Carrybee: no pickup store found');await db('SET','carrybee',JSON.stringify({...k,store:st.id||st.store_id}));return send({ok:1})}
+   const k=JSON.parse(await db('GET','carrybee')||'null');if(!k)throw Error('Connect Carrybee in the Courier tab first');
+   const o=JSON.parse(await db('HGET','orders',b.order));if(o.awb)throw Error('This order already has a consignment ID');
+   const a=await cb(k,'/api/v2/address-details',{query:o.address});
+   const d=await cb(k,'/api/v2/orders',{store_id:k.store,merchant_order_id:o.id,delivery_type:1,product_type:1,recipient_name:o.name,recipient_phone:o.phone,recipient_address:o.address,city_id:a.city_id,zone_id:a.zone_id,item_weight:500*o.items.length,item_quantity:o.items.length,collectable_amount:o.total});
+   o.awb=d.order?.consignment_id||d.consignment_id;if(!o.awb)throw Error('Carrybee: no consignment ID returned, check the merchant panel');o.status='Processing';await db('HSET','orders',o.id,JSON.stringify(o));return send({ok:1})
+  }catch(e){return send({error:e.message.slice(0,200)},400)}}
+  if(b.action==='save'){delete b.data.cb;delete b.data.reviews;delete b.data.orders;await db('SET','sparta',JSON.stringify(b.data));return send({ok:1})}
+  const h=await db('HGETALL','orders')||[];send({...data,cb:!!await db('GET','carrybee'),reviews:await reviews(),orders:h.filter((_,i)=>i%2).map(x=>JSON.parse(x)).sort((a,b)=>b.at-a.at)});
  }catch(e){send({error:'Server error'},500)}
 };
