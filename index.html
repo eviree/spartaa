@@ -644,7 +644,7 @@ addEventListener('click',e=>{const a=e.target.closest('#wa');if(a&&used){const b
 <style>#rv{background:#0d0d10;color:#f5f3ee;padding:56px 0;overflow:hidden;text-align:center}#rv h2{color:inherit;font-size:clamp(2.6rem,11vw,6rem);line-height:.95;padding:0 12px}
 .rvr{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:14px}.rvr.m{width:max-content;flex-wrap:nowrap;animation:rvm 38s linear infinite}.rvr.r{animation-direction:reverse}.rvr:hover{animation-play-state:paused}@keyframes rvm{to{transform:translateX(-50%)}}
 .rvc{width:270px;text-align:left;padding:18px;border-radius:22px;border:1px solid #fff2;background:linear-gradient(160deg,#ffffff1f,#ffffff08);rotate:-1.5deg;transition:.3s}.rvc:nth-child(even){rotate:1.5deg}.rvc:hover{rotate:0deg;translate:0 -8px}.rvc i{color:#ffb020;font-style:normal}
-#rv form{display:grid;gap:10px;max-width:440px;margin:28px 16px 0;margin-inline:auto;padding:18px;border-radius:26px;border:1px solid #fff3;background:#ffffff10}#rv input,#rv textarea,#rv form>button{font:inherit;padding:12px;border-radius:14px;border:1px solid #fff3;background:#0006;color:#fff}#rv form>button{background:#f5f3ee;color:#111;font-weight:800}
+.sample-note{max-width:620px;margin:10px auto 14px;padding:8px 12px;border:1px dashed #c8a46a88;border-radius:10px;font-size:11px;letter-spacing:.03em;opacity:.8}.real-reviews-title{margin:24px 0 8px;font-size:1.2rem}#rv form{display:grid;gap:10px;max-width:440px;margin:28px 16px 0;margin-inline:auto;padding:18px;border-radius:26px;border:1px solid #fff3;background:#ffffff10}#rv input,#rv textarea,#rv form>button{font:inherit;padding:12px;border-radius:14px;border:1px solid #fff3;background:#0006;color:#fff}#rv form>button{background:#f5f3ee;color:#111;font-weight:800}
 .st button{font-size:2.1rem;background:none;border:0;color:#555;transition:.35s cubic-bezier(.3,2,.4,1)}.st button.on{color:#ffb020;scale:1.2;rotate:72deg}
 #onl,.vw{display:flex;align-items:center;gap:8px;border-radius:99px;font-size:.8rem;font-weight:700}#onl{position:fixed;left:12px;bottom:12px;z-index:5;padding:9px 14px;background:#111317e6;color:#fff}#onl[hidden]{display:none}.vw{justify-content:center;margin-bottom:14px}
 #onl::before,.vw::before{content:"";width:9px;height:9px;border-radius:50%;background:#3ddc84;animation:dot 1.6s infinite}@keyframes dot{from{box-shadow:0 0 0 0 #3ddc84aa}to{box-shadow:0 0 0 10px #3ddc8400}}
@@ -652,15 +652,38 @@ addEventListener('click',e=>{const a=e.target.closest('#wa');if(a&&used){const b
 <script>(()=>{const list=window.STORE?.reviews||[],esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),post=b=>fetch('/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.error);return j});
 const card=(r,h)=>`<article class="rvc"${h?' aria-hidden="true"':''}><i>${'★'.repeat(+r.stars)}</i><p>${esc(r.text)}</p><p><b>${esc(r.name)}</b></p></article>`,row=(a,c)=>a.length>4?`<div class="rvr m ${c}">${a.map(r=>card(r)).join('')}${a.map(r=>card(r,1)).join('')}</div>`:`<div class="rvr">${a.map(r=>card(r)).join('')}</div>`;
 const half=list.length>9?Math.ceil(list.length/2):list.length;
-document.querySelector('footer').insertAdjacentHTML('beforebegin',`<section id="rv"><h2>Squad talk.</h2><p>${list.length?(list.reduce((s,r)=>s+ +r.stars,0)/list.length).toFixed(1)+' / 5 from '+list.length+' reviews':'Be the first to review Sparta.'}</p>${row(list.slice(0,half),'')}${list.length>half?row(list.slice(half),'r'):''}<form><div class="st">${[1,2,3,4,5].map(n=>`<button type="button" class="on" data-n="${n}" aria-label="${n} stars">★</button>`).join('')}</div><input name="name" placeholder="Your name" maxlength="40" required><textarea name="text" placeholder="How was it?" maxlength="240" rows="3" required></textarea><button>Post review</button><p role="status"></p></form></section>`);
+const samples=[{stars:5,name:'Sample review',text:'The knit feels comfortable and the finish looks clean.'},{stars:5,name:'Sample review',text:'Easy to style and the fit looks great.'},{stars:4,name:'Sample review',text:'Nice everyday piece. The product details were helpful.'}];
+document.querySelector('footer').insertAdjacentHTML('beforebegin',`<section id="rv"><h2>Squad talk.</h2><p>${list.length?(list.reduce((s,r)=>s+ +r.stars,0)/list.length).toFixed(1)+' / 5 from '+list.length+' reviews':'Customer reviews'}</p><p class="sample-note">Illustrative sample reviews — these are examples, not customer submissions.</p>${row(samples,'')}${list.length?'<h3 class="real-reviews-title">Customer-submitted reviews</h3>':''}${row(list.slice(0,half),'')}${list.length>half?row(list.slice(half),'r'):''}<form><div class="st">${[1,2,3,4,5].map(n=>`<button type="button" class="on" data-n="${n}" aria-label="${n} stars">★</button>`).join('')}</div><input name="name" placeholder="Your name" maxlength="40" required><textarea name="text" placeholder="How was it?" maxlength="240" rows="3" required></textarea><button>Post review</button><p role="status"></p></form></section>`);
 const form=document.querySelector('#rv form'),msg=form.querySelector('[role=status]'),stars=[...form.querySelectorAll('[data-n]')];let n=5;
 stars.forEach(b=>b.onclick=()=>{n=+b.dataset.n;stars.forEach((x,i)=>x.classList.toggle('on',i<n))});
 form.onsubmit=async e=>{e.preventDefault();try{await post({action:'review',stars:n,...Object.fromEntries(new FormData(form))});form.reset();msg.textContent='Thank you! It shows after approval.';const r=form.getBoundingClientRect();
 for(let i=0;i<24;i++){const s=document.createElement('i');s.textContent='★';s.style.cssText=`position:fixed;z-index:30;pointer-events:none;color:#ffb020;font-size:26px;left:${r.left+r.width/2}px;top:${r.top+r.height/2}px`;document.body.append(s);const a=i/24*6.283,d=120+i%3*60;s.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(360deg)`,opacity:0}],{duration:1100,easing:'ease-out'}).onfinish=()=>s.remove()}}catch(x){msg.textContent=x.message||'Could not send. Try on the live site.'}};
 const pill=document.createElement('div');pill.id='onl';pill.hidden=true;document.body.append(pill);
-let id;try{id=sessionStorage.vid||(sessionStorage.vid=Math.random().toString(36).slice(2))}catch{id=Math.random().toString(36).slice(2)}
-const ping=async()=>{if(document.hidden)return;const page=location.hash.startsWith('#item-')?location.hash.slice(6):'';try{const j=await post({action:'ping',id,page});pill.textContent=j.online+' online now';pill.hidden=false;const box=page&&$('item')?.querySelector('.body2');if(box){box.querySelector('.vw')?.remove();box.insertAdjacentHTML('afterbegin',`<p class="vw">${+j.viewing} viewing this right now</p>`)}}catch{}};
-addEventListener('hashchange',()=>setTimeout(ping,300));setInterval(ping,30000);ping()})()</script>
+// Real browsing activity. Requires backend support for action:'presence'.
+// A stable browser session ID prevents refreshes from creating extra visitors.
+const sessionKey='sparta_presence_session';
+let sessionId='';
+try{sessionId=sessionStorage.getItem(sessionKey)||'';if(!sessionId){sessionId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2));sessionStorage.setItem(sessionKey,sessionId)}}catch{sessionId='session-'+Math.random().toString(36).slice(2)}
+const currentProduct=()=>location.hash.startsWith('#item-')?location.hash.slice(6):null;
+const productIndex=(key)=>{const fixed={navy:0,maroon:0,charcoal:0,sc:0,cream:1,black:1,white:1,jf:2};if(Object.prototype.hasOwnProperty.call(fixed,key))return fixed[key];const m=/^x(\d+)_/.exec(key);return m?3+(+m[1]):0};
+let requestTimer;
+const updatePresence=async()=>{
+  try{
+    const res=await fetch('/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'presence',sessionId,productId:currentProduct(),productIndex:currentProduct()?productIndex(currentProduct()):null})});
+    if(!res.ok)throw Error('presence unavailable');
+    const data=await res.json();
+    if(!Number.isFinite(Number(data.total)))throw Error('invalid presence response');
+    const product=currentProduct(),count=product&&Number.isFinite(Number(data.product))?Number(data.product):null;
+    pill.textContent='Browsing activity · '+Number(data.total);
+    pill.hidden=false;
+    const box=product&&$('item')?.querySelector('.body2');
+    if(box){box.querySelector('.vw')?.remove();if(count!==null)box.insertAdjacentHTML('afterbegin',`<p class="vw">Browsing activity · ${count}</p>`)}
+  }catch{pill.hidden=true;const box=$('item')?.querySelector('.body2');box?.querySelector('.vw')?.remove()}
+};
+const ping=()=>{clearTimeout(requestTimer);updatePresence();requestTimer=setTimeout(ping,60000)};
+addEventListener('hashchange',()=>setTimeout(ping,300));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
+ping()})()</script>
 <style>footer{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 0,#23252d,#0a0a0c 70%)!important;color:#d9d6cf;text-align:center;padding:72px 6vw 48px!important}
 footer::before{content:"";position:absolute;top:0;left:-50%;width:200%;height:1px;background:linear-gradient(90deg,#0000 30%,#e8c58a,#0000 70%);animation:fsh 7s ease-in-out infinite alternate}@keyframes fsh{from{transform:translateX(-18%)}to{transform:translateX(18%)}}
 footer .logo{margin:0 auto 14px;width:min(100%,560px);background:linear-gradient(100deg,#fff 35%,#e8c58a 50%,#fff 65%);background-size:250%;animation:fgl 6s linear infinite}@keyframes fgl{from{background-position:100%}to{background-position:-150%}}
@@ -686,12 +709,12 @@ new MutationObserver(()=>{const v=document.getElementById('item');if(v&&!v.datas
 
 <style>
 .hero2.on3d>img,.hero2.on3d>.lqd{visibility:hidden!important}
-.g3{position:absolute;inset:0;z-index:3;background:radial-gradient(ellipse at 50% 45%,#ffffff38,#0000 68%)}
+.g3{position:absolute;inset:0;z-index:3;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--bg) 76%,white) 0%,color-mix(in srgb,var(--bg) 92%,white) 34%,var(--bg) 78%);color:var(--fg)}
 .g3 canvas{position:relative;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .g3>i{position:absolute;left:28%;right:28%;bottom:44px;height:22px;background:radial-gradient(closest-side,#0009,#0000)}
 .g3c{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:6px;justify-content:center}
 .g3c button,.g3o{background:#000b;color:#fff;border:1px solid #fff5;border-radius:99px;padding:8px 15px;font-size:12px}
-.g3c button[aria-pressed=true]{background:#fff;color:#000}
+.g3c button[aria-pressed=true]{background:#fff;color:#000}.g3c button{backdrop-filter:blur(12px);transition:background .2s,transform .2s}.g3c button:active{transform:scale(.96)}
 .g3o{position:absolute;z-index:4;right:12px;bottom:8px}
 </style>
 <script>
@@ -702,23 +725,72 @@ open.className='g3o';open.textContent='3D view';open.hidden=true;
 const cv=box.querySelector('canvas'),gl=cv.getContext('webgl');if(!gl)return;
 const C=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const show=on=>{h.classList.toggle('on3d',on);box.hidden=!on;open.hidden=on};
-/* andaje banano back side */
+/* Build a more believable reverse surface while retaining the selected product colour. */
 const back=()=>{const W=im.naturalWidth,H=im.naturalHeight,c=C(W,H),x=c.getContext('2d');x.drawImage(im,0,0);
-const line=(w,col,f)=>{x.lineWidth=H*w;x.strokeStyle=col;x.beginPath();f();x.stroke()},M=(a,b)=>x.moveTo(W*a,H*b),L=(a,b)=>x.lineTo(W*a,H*b);
-if(type=='upper'){const t=C(W,H),y=t.getContext('2d');y.drawImage(im,0,-H*.42);y.globalCompositeOperation='destination-in';
-const fade=(x1,y1,stops)=>{const g=y.createLinearGradient(0,0,x1,y1);stops.forEach(([p,a])=>g.addColorStop(p,`rgba(0,0,0,${a})`));y.fillStyle=g;y.fillRect(0,0,W,H)};
-fade(W,0,[[.2,0],[.28,1],[.72,1],[.8,0]]);fade(0,H,[[.34,1],[.45,0]]);
-x.globalCompositeOperation='source-atop';x.drawImage(t,0,0);
-for(let a=.36;a<.65;a+=.018)line(.003,'#0005',()=>{M(a,0);L(a,.085)});
-line(.012,'#0007',()=>{M(.34,.045);x.quadraticCurveTo(W*.5,H*.14,W*.66,H*.045)});
-}else{const p=C(1,1).getContext('2d');p.drawImage(im,W*.24,H*.6,W*.08,H*.04,0,0,1,1);const [r,g,b]=p.getImageData(0,0,1,1).data,ink=r+g+b>380?'#0005':'#fff4';
-x.globalCompositeOperation='source-atop';const f=x.createLinearGradient(0,0,0,H);f.addColorStop(.27,`rgb(${r},${g},${b})`);f.addColorStop(.38,`rgba(${r},${g},${b},0)`);x.fillStyle=f;x.fillRect(0,0,W,H*.4);
-line(.003,ink,()=>{M(0,.045);L(1,.045);M(.5,.045);L(.5,.36)});
-if(k=='jf'){for(let a=.22;a<.8;a+=.025)line(.002,ink,()=>{M(a,.008);L(a,.042)});
-line(.004,ink,()=>x.roundRect?x.roundRect(W*.56,H*.14,W*.22,H*.12,W*.02):x.rect(W*.56,H*.14,W*.22,H*.12));}
-else{line(.003,ink,()=>{M(.15,.085);L(.5,.125);L(.85,.085)});
-[.25,.57].forEach(a=>{line(.008,ink,()=>{M(a,.175);L(a+.18,.175)});line(.008,ink,()=>x.arc(W*(a+.09),H*.195,H*.002,0,7))});
-[.27,.49,.71].forEach(a=>line(.003,ink,()=>x.rect(W*a,H*.008,W*.025,H*.048)))}}
+const line=(w,col,f)=>{x.lineWidth=Math.max(1,H*w);x.strokeStyle=col;x.lineCap='round';x.lineJoin='round';x.beginPath();f();x.stroke()},M=(a,b)=>x.moveTo(W*a,H*b),L=(a,b)=>x.lineTo(W*a,H*b);
+const sample=C(1,1),sx=sample.getContext('2d');sx.drawImage(im,Math.floor(W*.5),Math.floor(H*.52),1,1,0,0,1,1);const rgb=sx.getImageData(0,0,1,1).data;
+const seam=rgb[0]+rgb[1]+rgb[2]>390?'rgba(35,30,25,.32)':'rgba(255,255,255,.34)';
+if(type=='upper'){
+  // Build a clean reverse panel from the selected garment colour. Do not shift or
+  // mirror the front artwork: that was causing ghosted graphics and back-view glitches.
+  const base=C(W,H),bx=base.getContext('2d');
+  const shade=Math.max(0,Math.min(255,(rgb[0]+rgb[1]+rgb[2])/3));
+  const tint=(v)=>Math.max(0,Math.min(255,Math.round(v)));
+  const dark=`rgb(${tint(rgb[0]*.78)},${tint(rgb[1]*.78)},${tint(rgb[2]*.78)})`;
+  const mid=`rgb(${tint(rgb[0])},${tint(rgb[1])},${tint(rgb[2])})`;
+  const light=`rgb(${tint(rgb[0]*1.12+5)},${tint(rgb[1]*1.12+5)},${tint(rgb[2]*1.12+5)})`;
+  // Reuse a small clean fabric swatch from the actual selected product photo.
+  // This keeps the reverse side in the same colour/material family instead of a flat synthetic gradient.
+  const patch=C(48,48),px=patch.getContext('2d');
+  const sx=Math.max(0,Math.min(W-48,Math.floor(W*.47))), sy=Math.max(0,Math.min(H-48,Math.floor(H*.48)));
+  px.drawImage(im,sx,sy,48,48,0,0,48,48);
+  const bg=bx.createLinearGradient(0,0,W,0);bg.addColorStop(0,dark);bg.addColorStop(.18,mid);bg.addColorStop(.5,light);bg.addColorStop(.82,mid);bg.addColorStop(1,dark);
+  bx.fillStyle=bg;bx.fillRect(0,0,W,H);
+  const pat=bx.createPattern(patch,'repeat');
+  if(pat){bx.globalAlpha=.20;bx.fillStyle=pat;bx.fillRect(0,0,W,H);bx.globalAlpha=1;}
+  // Gentle broad folds and directional sheen mimic woven/silky cloth.
+  const sheen=bx.createLinearGradient(W*.12,H*.12,W*.88,H*.86);
+  sheen.addColorStop(0,'rgba(255,255,255,.12)');sheen.addColorStop(.42,'rgba(255,255,255,.015)');sheen.addColorStop(.72,'rgba(0,0,0,.055)');sheen.addColorStop(1,'rgba(255,255,255,.07)');
+  bx.fillStyle=sheen;bx.fillRect(0,0,W,H);
+  // Preserve the garment silhouette/alpha exactly while replacing front-only artwork.
+  bx.globalCompositeOperation='destination-in';bx.drawImage(im,0,0);bx.globalCompositeOperation='source-over';
+  x.clearRect(0,0,W,H);x.drawImage(base,0,0);
+  // Back neck ribbing and shoulder construction seams.
+  line(.012,seam,()=>{M(.34,.045);x.quadraticCurveTo(W*.5,H*.105,W*.66,H*.045)});
+  line(.004,'rgba(0,0,0,.22)',()=>{M(.35,.058);x.quadraticCurveTo(W*.5,H*.118,W*.65,H*.058)});
+  line(.003,seam,()=>{M(.18,.16);x.quadraticCurveTo(W*.30,H*.20,W*.40,H*.18);M(.60,.18);x.quadraticCurveTo(W*.70,H*.20,W*.82,H*.16)});
+  // Fine knit-like vertical and horizontal yarn relief, softly blended.
+  x.save();x.globalAlpha=.13;for(let a=.27;a<.74;a+=.012)line(.0015,'#fff',()=>{M(a,.22);L(a,.80)});for(let b=.25;b<.82;b+=.018)line(.0012,'#000',()=>{M(.24,b);L(.76,b)});x.restore();
+  // Zipper tape, raised teeth, slider and puller for zip-neck styles.
+  if(/zip|quarter|half|collar|track/i.test((INFO[k]?.[1]||'')+' '+(P[INFO[k]?.[0]]?.n||''))){
+    line(.018,'rgba(0,0,0,.24)',()=>{M(.5,.055);L(.5,.29)});
+    line(.009,seam,()=>{M(.486,.065);L(.486,.285);M(.514,.065);L(.514,.285)});
+    for(let yy=.085;yy<.275;yy+=.018){line(.004,'rgba(255,255,255,.62)',()=>{M(.49,yy);L(.498,yy+.004);M(.51,yy);L(.502,yy+.004)})}
+    const gx=W*.5,gy=H*.105;x.save();const metal=x.createLinearGradient(gx-7,gy,gx+7,gy+H*.035);metal.addColorStop(0,'#777');metal.addColorStop(.45,'#f4f0e8');metal.addColorStop(1,'#666');x.fillStyle=metal;x.beginPath();x.roundRect(gx-W*.009,gy,W*.018,H*.045,W*.006);x.fill();x.strokeStyle='#555';x.lineWidth=Math.max(1,H*.002);x.stroke();x.restore();
+  }
+}else{
+  // Pants reverse: keep the selected fabric colour and show only two rear pockets.
+  // No white panels, belt loops, centre seam, yoke or extra decorative marks.
+  const pocket=(cx)=>{
+    x.save();
+    const left=W*(cx-.135), right=W*(cx+.135), top=H*.245, bottom=H*.435;
+    x.beginPath();x.moveTo(left,top);x.lineTo(right,top);x.lineTo(W*(cx+.115),bottom-H*.018);
+    x.quadraticCurveTo(W*cx,bottom+H*.018,W*(cx-.115),bottom-H*.018);x.closePath();
+    x.fillStyle='rgba(0,0,0,.055)';x.fill();
+    x.strokeStyle=seam;x.lineWidth=Math.max(1,H*.0028);x.lineJoin='round';x.stroke();
+    x.beginPath();x.moveTo(left+W*.012,top+H*.012);x.lineTo(right-W*.012,top+H*.012);
+    x.lineTo(W*(cx+.102),bottom-H*.022);x.quadraticCurveTo(W*cx,bottom-H*.002,W*(cx-.102),bottom-H*.022);x.closePath();
+    x.strokeStyle=seam;x.lineWidth=Math.max(1,H*.0013);x.stroke();
+    x.restore();
+  };
+  pocket(.34);pocket(.66);
+  // Very restrained tonal fabric folds keep the lower legs visually filled and natural.
+  x.save();x.globalAlpha=.055;
+  for(let j=.54;j<.94;j+=.075){
+    line(.002,'rgba(0,0,0,.8)',()=>{M(.16,j);x.quadraticCurveTo(W*.29,H*(j+.018),W*.43,j+.006);M(.57,j+.008);x.quadraticCurveTo(W*.70,H*(j+.018),W*.84,j)});
+  }
+  x.restore();
+}
 return c};
 const run=()=>{
 const a=im.naturalWidth/im.naturalHeight,nx=120,ny=Math.min(240,Math.round(nx/a)),n=nx+1,N=n*(ny+1),P=3,gw=n-2*P,gh=ny+1-2*P;
@@ -732,8 +804,31 @@ const mesh=side=>{const d=[],Z=i=>z[i]||0;for(let j=0;j<=ny;j++)for(let i=0;i<n;
 const ix=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const m=j*n+i;if(on(m)||on(m+1)||on(m+n)||on(m+n+1))ix.push(m,m+n,m+1,m+1,m+n,m+n+1)}
 const pr=gl.createProgram();[[gl.VERTEX_SHADER,`attribute vec3 p,q;attribute vec2 u;uniform float r,e,f,A,b;varying vec2 t,o;varying vec3 n;
 vec3 R(vec3 v){float c=cos(r),s=sin(r);v=vec3(c*v.x+s*v.z,v.y,c*v.z-s*v.x);c=cos(e);s=sin(e);return vec3(v.x,c*v.y-s*v.z,s*v.y+c*v.z);}
-void main(){vec3 v=R(p);v.y+=b;n=R(q);t=u;o=vec2(p.z,normalize(q).z);float w=3.-v.z;gl_Position=vec4(v.x*f/A,v.y*f,-v.z*w,w);}`],[gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 t,o;varying vec3 n;uniform sampler2D s;uniform float k;
-void main(){vec4 c=texture2D(s,t);if(c.a<.5||t.x<0.||t.x>1.||t.y<0.||t.y>1.)discard;vec4 g=texture2D(s,vec2(.3+o.x*k,t.y));c.rgb=mix(c.rgb,g.rgb,(1.-smoothstep(.35,.75,abs(o.y)))*step(.95,g.a));vec3 m=normalize(n);float d=max(dot(m,normalize(vec3(-.4,.45,.8))),0.);gl_FragColor=vec4(c.rgb*(.6+.52*d)+pow(1.-abs(m.z),3.)*.13,1.);}`]].forEach(([t,src])=>{const q=gl.createShader(t);gl.shaderSource(q,src);gl.compileShader(q);gl.attachShader(pr,q)});
+void main(){vec3 v=R(p);v.y+=b;n=R(q);t=u;o=vec2(p.z,normalize(q).z);float w=3.-v.z;gl_Position=vec4(v.x*f/A,v.y*f,-v.z*w,w);}`],[gl.FRAGMENT_SHADER,`precision mediump float;
+varying vec2 t,o; varying vec3 n;
+uniform sampler2D s; uniform float k;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){
+  vec4 c=texture2D(s,t);
+  if(c.a<.5||t.x<0.||t.x>1.||t.y<0.||t.y>1.)discard;
+  vec3 m=normalize(n);
+  vec3 light=normalize(vec3(-.42,.62,.78));
+  vec3 view=normalize(vec3(0.0,0.0,1.0));
+  float diffuse=max(dot(m,light),0.0);
+  float wrap=max((dot(m,light)+.32)/1.32,0.0);
+  vec3 halfv=normalize(light+view);
+  float spec=pow(max(dot(m,halfv),0.0),30.0)*.055;
+  float silkSheen=pow(max(dot(m,halfv),0.0),7.0)*.085;
+  float softSheen=pow(max(dot(m,halfv),0.0),3.0)*.035;
+  float rim=pow(1.0-max(dot(m,view),0.0),2.0)*.07;
+  float edge=1.0-smoothstep(0.0,.035,min(min(t.x,1.0-t.x),min(t.y,1.0-t.y)));
+  vec2 fibreUV=t*vec2(850.0,1150.0);
+  float fibre=(hash(floor(fibreUV+vec2(0.0,fract(t.y*180.0)*.35)))-.5)*.010;
+  vec3 fabric=c.rgb*(.66+.23*wrap+.13*diffuse)+vec3(spec+silkSheen+softSheen+rim);
+  fabric+=fibre;
+  fabric*=1.0-edge*.12;
+  gl_FragColor=vec4(max(fabric,vec3(0.0)),1.0);
+}`]].forEach(([t,src])=>{const q=gl.createShader(t);gl.shaderSource(q,src);gl.compileShader(q);gl.attachShader(pr,q)});
 gl.linkProgram(pr);gl.useProgram(pr);gl.enable(gl.DEPTH_TEST);
 const U=x=>gl.getUniformLocation(pr,x),A=x=>gl.getAttribLocation(pr,x);
 const sides=[[1,im],[-1,back()]].map(([side,img])=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,mesh(side),gl.STATIC_DRAW);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);return[b,t]});
