@@ -24,7 +24,7 @@ export default async(req,res)=>{
    const cd=codes.find(c=>c.on&&c.code===String(b.code||'').trim().toUpperCase()),sum=o.items.reduce((s,i)=>s+i.p,0);o.total=sum-(cd?Math.round(sum*cd.pct/100):0);o.code=cd?cd.code:'';
    const id='SPT-'+Date.now().toString(36).toUpperCase();await db('HSET','orders',id,JSON.stringify({...o,id,at:Date.now(),status:'Pending',awb:''}));
    if(E.TEXTBEE_API_KEY&&E.NOTIFY_PHONE)await fetch('https://api.textbee.dev/api/v1/gateway/send-sms',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':E.TEXTBEE_API_KEY},signal:AbortSignal.timeout(5000),body:JSON.stringify({recipients:[E.NOTIFY_PHONE],message:`New order ${id}\n${o.items.map(i=>`${i.n}, ${i.col}, ${i.size}`).join('\n')}\nTotal: Tk ${o.total}\n${o.name}, ${o.phone}\n${o.address}`})}).catch(()=>{});
-   return send({ok:1})}
+   return send({ok:1,id})}
   if(b.action==='redeem'){const c=codes.find(c=>c.on&&c.code===String(b.code).trim().toUpperCase());return c?send({code:c.code,pct:c.pct}):send({error:'Invalid code'},404)}
   if(b.action==='login'){const key='fail:'+ip;
    if(+await db('GET',key)>=5)return send({error:'Too many tries. Wait 15 minutes.'},429);
