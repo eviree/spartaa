@@ -330,6 +330,7 @@ const I={"charcoal": "data:image/webp;base64,UklGRjrNAABXRUJQVlA4WAoAAAAQAAAADwI
 const P=[{c:'upper',n:'Spartan Cable Knit Sweater',p:899,v:{Navy:'navy','Red Wine':'maroon',Black:'charcoal','Off White':'sc'}},
 {c:'bottom',n:'Spartan Flare Formal',p:1199,v:{'Off White':'cream',Black:'black',White:'white'}},
 {c:'bottom',n:'Onyx Sweatpant',p:899,v:{Black:'jf'},side:['jf','jb']}];
+(window.STORE?.added||[]).forEach((a,i)=>{I['x'+i]=a.img;P.push({c:a.c||'upper',n:String(a.n).replace(/[<>"&]/g,''),p:+a.p,v:{Original:'x'+i}})});
 const tk=x=>'৳'+x.toLocaleString('en-US'),btns=(a,k,on)=>`<div class="row" data-k="${k}">${a.map((x,i)=>`<button type="button" aria-pressed="${on&&!i}">${x}</button>`).join('')}</div>`;
 Object.entries(window.STORE?.items||{}).forEach(([i,o])=>{if(P[i]&&o.p)P[i].p=o.p});
 P.forEach((p,i)=>{document.querySelector(`[data-c=${p.c}]`).insertAdjacentHTML('beforeend',`<article data-i="${i}"><div class="pic"><img src="${I[Object.values(p.v)[0]]}" alt="${p.n}"></div><h3 style="margin-top:14px">${p.n}</h3><b>${tk(p.p)}</b>${btns(Object.keys(p.v),'col',1)}${btns(p.c=='upper'?['S','M','L','XL']:['M','L','XL'],'size')}<button class="add solid">Add to bag</button></article>`)});
@@ -344,7 +345,7 @@ if(b.classList.contains('add')){const q=k=>a.querySelector(`[data-k=${k}] [aria-
 if(b.parentNode.dataset.k=='col'){const k=p.v[b.textContent];if(k)a.querySelector('img').src=I[k];else toast(b.textContent+' photo coming soon')}});
 $('f').oninput=()=>$('wa').hidden=true;
 $('f').onsubmit=e=>{e.preventDefault();if(!bag.length)return toast('Your bag is empty');const d=new FormData(e.target);
-$('wa').href='https://wa.me/8801610046310?text='+encodeURIComponent(`Sparta order\n${bag.map(b=>`- ${b.n}, ${b.col}, ${b.size}, ${tk(b.p)}`).join('\n')}\n${$('total').textContent}\nName: ${d.get('nm')}\nPhone: ${d.get('ph')}\nAddress: ${d.get('ad')}\nCash on delivery`);$('wa').hidden=false;$('wa').onclick=()=>fetch('/api/store',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'order',name:d.get('nm'),phone:d.get('ph'),address:d.get('ad'),total:+$('total').textContent.replace(/\D/g,''),items:bag.map(b=>({n:b.n,col:b.col,size:b.size,p:b.p}))})}).catch(()=>{});toast('Now tap “Send order on WhatsApp”')};
+$('wa').href='https://wa.me/8801610046310?text='+encodeURIComponent(`Sparta order\n${bag.map(b=>`- ${b.n}, ${b.col}, ${b.size}, ${tk(b.p)}`).join('\n')}\n${$('total').textContent}\nName: ${d.get('nm')}\nPhone: ${d.get('ph')}\nAddress: ${d.get('ad')}\nCash on delivery`);$('wa').hidden=false;$('wa').onclick=()=>fetch('/api/store',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'order',code:window.CODE?.(),name:d.get('nm'),phone:d.get('ph'),address:d.get('ad'),total:+$('total').textContent.replace(/\D/g,''),items:bag.map(b=>({n:b.n,col:b.col,size:b.size,p:b.p}))})}).catch(()=>{});toast('Now tap “Send order on WhatsApp”')};
 const panel=o=>{$('order').classList.toggle('on',o);$('shade').classList.toggle('on',o);document.body.style.overflow=o?'hidden':''};
 document.addEventListener('click',e=>{if(e.target.closest('[data-open]'))panel(true);if(e.target.closest('#x,#shade,[data-close]'))panel(false)});
 addEventListener('keydown',e=>e.key=='Escape'&&panel(false));
@@ -374,6 +375,7 @@ const strip=target=>{const d=document.createElement('div');d.className='row shot
 a.querySelector('.pic').after(strip(main));
 main.addEventListener('click',()=>{const v=$('view');if(v)v.querySelector('.frame').after(strip(v.querySelector('.frame img')))})});
 const HG=I,RL=['navy','maroon','charcoal','sc','cream','black','white','jf'],INFO={navy:[0,'Navy'],maroon:[0,'Red Wine'],charcoal:[0,'Black'],sc:[0,'Off White'],cream:[1,'Off White'],black:[1,'Black'],white:[1,'White'],jf:[2,'Black']};
+P.forEach((p,i)=>{const k=p.v.Original;if(k){RL.push(k);INFO[k]=[i,'Original']}});
 const art=i=>document.querySelector(`article[data-i="${i}"]`),G={upper:'Upperwear',bottom:'Pants'},keys=g=>RL.filter(k=>P[INFO[k][0]].c==g);
 const SV={upper:'<path d="M33 27V19c7-2 8-13 0-14-4 0-7 2-7 6" style="fill:none;stroke:#b08d4f;stroke-width:2.2"/><path d="M33 25C26 30 14 36 5 43Q2 49 9 49C18 44 26 37 33 35C40 37 48 44 57 49Q64 49 61 43C52 36 40 30 33 25Z" style="fill:#4a2f1f;stroke:#2e1c12;stroke-width:1"/>',bottom:'<path d="M33 27V19c7-2 8-13 0-14-4 0-7 2-7 6" style="fill:none;stroke:#b08d4f;stroke-width:2.2"/><rect x="6" y="27" width="54" height="7" rx="3.5" style="fill:#4a2f1f;stroke:#2e1c12;stroke-width:1"/><path d="M12 33h6v13h-6ZM48 33h6v13h-6Z" style="fill:#b08d4f;stroke:none"/>'};
 document.querySelectorAll('.rack').forEach(rack=>{const g=rack.dataset.g;rack.innerHTML=keys(g).map(k=>{const [i,c]=INFO[k];return `<button class="hg" aria-label="${c} ${P[i].n}, open ${G[g]}"><svg viewBox="0 0 66 52" aria-hidden="true">${SV[g]}</svg><img src="${HG[k]}" alt="" decoding="async"></button>`}).join('');
@@ -382,7 +384,7 @@ rack.addEventListener('scroll',()=>{wait=wait||requestAnimationFrame(mid)},{pass
 const LOOK={navy:['#0e1630','#eef0f7','Midnight, knitted in cables.'],maroon:['#3d0d15','#f8ecea','Deep wine, half zip.'],charcoal:['#0a0a0a','#f4f4f2','All black, one red helmet.'],sc:['#e8ddc6','#231c10','Soft light, dark crest.'],cream:['#e7decb','#211a0f','Sharp pleats, warm tone.'],black:['#17171a','#f3f2ef','Clean line, double pleat.'],white:['#dcdcd8','#111111','Bright, tailored, wide.'],jf:['#2a2a2a','#f5f5f3','Loose, stacked, easy.']};
 const shut=()=>{const v=$('item');if(v){v.remove();document.body.style.overflow=''}};
 const leave=()=>{shut();if(!location.hash.startsWith('#item-'))return;try{history.replaceState(null,'',' ')}catch(e){const y=scrollY;location.hash='';scrollTo({top:y,behavior:'instant'})}};
-function page(k){shut();const [i,c]=INFO[k],p=P[i],g=p.c,[bg,fg,line]=LOOK[k],sz=g=='upper'?['S','M','L','XL']:['M','L','XL'],v=document.createElement('main');v.id='item';v.style.cssText=`--bg:${bg};--fg:${fg}`;
+function page(k){shut();const [i,c]=INFO[k],p=P[i],g=p.c,[bg,fg,line]=LOOK[k]||LOOK.charcoal,sz=g=='upper'?['S','M','L','XL']:['M','L','XL'],v=document.createElement('main');v.id='item';v.style.cssText=`--bg:${bg};--fg:${fg}`;
 v.innerHTML=`<div class="ib"><button data-back>Back</button><span class="logo" role="img" aria-label="Sparta"></span><button data-bag>Bag (${$('n').textContent})</button></div>
 <div class="hero2 ${g}"><strong aria-hidden="true">${c}</strong><img src="${HG[k]}" alt="${c} ${p.n}"></div>
 <div class="body2"><p class="kick">${line}</p><h1>${p.n}</h1><p class="price">${tk(p.p)}</p>
@@ -400,7 +402,7 @@ if(d.s!=null)return b.parentNode.querySelectorAll('button').forEach(x=>x.setAttr
 if(b.className=='tryb')return tryon(k);if(b.className=='guide'){sel();return fit(i)}
 const s=v.querySelector('[data-s][aria-pressed=true]');if(!s)return toast('Select a size first');const a=sel();[...a.querySelectorAll('[data-k=size] button')].find(x=>x.textContent==s.textContent).click();a.querySelector('.add').click();v.querySelector('[data-bag]').textContent=`Bag (${$('n').textContent})`};
 document.body.append(v);document.body.style.overflow='hidden'}
-const route=()=>{const k=location.hash.slice(6);location.hash.startsWith('#item-')&&LOOK[k]?page(k):shut()};addEventListener('hashchange',route);setTimeout(route);
+const route=()=>{const k=location.hash.slice(6);location.hash.startsWith('#item-')&&(LOOK[k]||(INFO[k]&&(LOOK[k]=LOOK.charcoal)))?page(k):shut()};addEventListener('hashchange',route);setTimeout(route);
 const TOP=[['S',40,'38–40','29–30',26.5],['M',42,'40–42','31–32',27.5],['L',44,'42–44','33–34',28.5],['XL',46,'44–46','35–36',29.5]],PANT=[['M',32,'30–32',19,40],['L',34,'34',20,40],['XL',36,'36',20,41]];
 let me={h:67,w:65};
 const ft=n=>`${n/12|0}′ ${n%12}″`;
@@ -624,11 +626,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pol]');if(
 addEventListener('click',e=>{if(e.target.textContent?.startsWith('Contact us on WhatsApp'))open(WA)});
 const off=i=>S.items?.[i]?.off;P.forEach((p,i)=>{if(P.every((q,j)=>q.c!=p.c||off(j)))[document.querySelector(`.rack[data-g="${p.c}"]`),$('rail-'+p.c),$('rail-'+p.c)?.nextElementSibling].forEach(n=>n&&(n.style.display='none'))});
 const foot=document.querySelector('footer');
-if(S.added?.length)foot.insertAdjacentHTML('beforebegin',`<section style="padding:40px 16px;text-align:center"><h2>New drops.</h2><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${S.added.map(p=>`<a href="${WA}?text=${encodeURIComponent('I want '+p.n)}" target="_blank" rel="noopener" style="width:170px;color:inherit;text-decoration:none"><img src="${p.img}" alt="" style="width:100%;border-radius:18px"><p><b>${esc(p.n)}</b><br>৳${+p.p}</p></a>`).join('')}</div></section>`);
+
 if(S.banner)document.querySelector('.top').insertAdjacentHTML('beforeend',`<p style="text-align:center;padding:6px;background:#561520;color:#fff;font-weight:700">${esc(S.banner)}</p>`);
 let used;$('total').insertAdjacentHTML('afterend','<div style="display:flex;gap:8px;margin-bottom:14px"><input id="rc" placeholder="Redeem code" aria-label="Redeem code" style="flex:1;min-width:0;padding:10px"><button id="rb" type="button">Apply</button></div><p id="rm" role="status"></p>');
-$('rb').onclick=async()=>{used=null;try{const j=await(await fetch('/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',code:$('rc').value})})).json();if(j.pct){used=j;$('rm').textContent=`${j.pct}% off applied, confirmed on WhatsApp`}else $('rm').textContent=j.error}catch{$('rm').textContent='Could not check the code'}};
-addEventListener('click',e=>{const a=e.target.closest('#wa');if(a&&used){const base=a.href.split('%0ACode')[0];a.href=base+encodeURIComponent(`\nCode ${used.code}: ${used.pct}% off`)}},true)})()</script>
+const money=()=>{const sum=bag.reduce((s,b)=>s+b.p,0),off=used?Math.round(sum*used.pct/100):0;$('total').textContent='Total '+tk(sum-off);if(used)$('rm').textContent=`${used.code}: ${used.pct}% off. You save ${tk(off)} (was ${tk(sum)})`};new MutationObserver(money).observe($('bag'),{childList:true});
+$('rb').onclick=async()=>{used=null;money();try{const j=await(await fetch('/api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'redeem',code:$('rc').value})})).json();if(j.pct){used=j;money()}else $('rm').textContent=j.error}catch{$('rm').textContent='Could not check the code'}$('wa').hidden=true};
+addEventListener('click',e=>{const a=e.target.closest('#wa');if(a&&used){const base=a.href.split('%0ACode')[0];a.href=base+encodeURIComponent(`\nCode ${used.code}: ${used.pct}% off`)}},true);window.CODE=()=>used?.code})()</script>
 <style>#rv{background:#0d0d10;color:#f5f3ee;padding:56px 0;overflow:hidden;text-align:center}#rv h2{color:inherit;font-size:clamp(2.6rem,11vw,6rem);line-height:.95;padding:0 12px}
 .rvr{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;padding:14px}.rvr.m{width:max-content;flex-wrap:nowrap;animation:rvm 38s linear infinite}.rvr.r{animation-direction:reverse}.rvr:hover{animation-play-state:paused}@keyframes rvm{to{transform:translateX(-50%)}}
 .rvc{width:270px;text-align:left;padding:18px;border-radius:22px;border:1px solid #fff2;background:linear-gradient(160deg,#ffffff1f,#ffffff08);rotate:-1.5deg;transition:.3s}.rvc:nth-child(even){rotate:1.5deg}.rvc:hover{rotate:0deg;translate:0 -8px}.rvc i{color:#ffb020;font-style:normal}
