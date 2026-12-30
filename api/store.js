@@ -18,6 +18,10 @@ export default async(req,res)=>{
    if(!name||!text)return send({error:'Write your name and review'},400);
    const n=await db('INCR','rl:'+ip);if(n==1)await db('EXPIRE','rl:'+ip,3600);if(n>3)return send({error:'Please try again later'},429);
    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db('HSET','reviews',id,JSON.stringify({id,name,text,stars,at:Date.now(),ok:0}));return send({ok:1})}
+  if(b.action==='order'){const t=(v,n)=>String(v||'').trim().slice(0,n),o={name:t(b.name,60),phone:t(b.phone,20),address:t(b.address,250),total:Math.max(0,+b.total||0),items:(Array.isArray(b.items)?b.items:[]).slice(0,20).map(i=>({n:t(i.n,60),col:t(i.col,30),size:t(i.size,8),p:+i.p||0}))};
+   if(!o.name||!o.phone||!o.items.length)return send({error:'Missing details'},400);
+   const n=await db('INCR','rlo:'+ip);if(n==1)await db('EXPIRE','rlo:'+ip,3600);if(n>10)return send({error:'Please try again later'},429);
+   const id='SPT-'+Date.now().toString(36).toUpperCase();await db('HSET','orders',id,JSON.stringify({...o,id,at:Date.now(),status:'Pending',awb:''}));return send({ok:1})}
   if(b.action==='redeem'){const c=codes.find(c=>c.on&&c.code===String(b.code).trim().toUpperCase());return c?send({code:c.code,pct:c.pct}):send({error:'Invalid code'},404)}
   if(b.action==='login'){const key='fail:'+ip;
    if(+await db('GET',key)>=5)return send({error:'Too many tries. Wait 15 minutes.'},429);
@@ -26,7 +30,8 @@ export default async(req,res)=>{
   const [x,mac]=String(req.headers.authorization||'').split('.');
   if(!(x>Date.now())||mac!==sign(x))return send({error:'Please log in again'},401);
   if(b.action==='rev'){if(b.del)await db('HDEL','reviews',b.id);else{const r=JSON.parse(await db('HGET','reviews',b.id));r.ok=b.ok?1:0;await db('HSET','reviews',b.id,JSON.stringify(r))}return send({ok:1})}
-  if(b.action==='save'){delete b.data.reviews;await db('SET','sparta',JSON.stringify(b.data));return send({ok:1})}
-  send({...data,reviews:await reviews()});
+  if(b.action==='order-set'){const o=JSON.parse(await db('HGET','orders',b.id));if(b.status)o.status=String(b.status);if(b.awb!=null)o.awb=String(b.awb).slice(0,40);await db('HSET','orders',b.id,JSON.stringify(o));return send({ok:1})}
+  if(b.action==='save'){delete b.data.reviews;delete b.data.orders;await db('SET','sparta',JSON.stringify(b.data));return send({ok:1})}
+  const h=await db('HGETALL','orders')||[];send({...data,reviews:await reviews(),orders:h.filter((_,i)=>i%2).map(x=>JSON.parse(x)).sort((a,b)=>b.at-a.at)});
  }catch(e){send({error:'Server error'},500)}
 };
