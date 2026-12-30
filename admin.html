@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sparta Admin</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#0b0d11;color:#f5f3ee;font:15px system-ui;min-height:100vh;padding:20px}
+body::before{content:"";position:fixed;inset:-40%;z-index:-1;background:radial-gradient(circle at 30% 30%,#2a4a7055,#0000 35%),radial-gradient(circle at 70% 70%,#56152066,#0000 35%);animation:drift 14s ease-in-out infinite alternate}@keyframes drift{to{transform:translate(8%,-6%) rotate(12deg)}}
+main{max-width:860px;margin:auto}h1{font:900 clamp(2.4rem,10vw,5rem)/.9 Impact,sans-serif;letter-spacing:.04em;margin:10px 0 20px;animation:in .7s cubic-bezier(.16,1,.3,1)}
+.card{background:#ffffff0d;border:1px solid #ffffff2b;box-shadow:inset 0 1px #fff3;border-radius:22px;padding:16px;margin:12px 0;animation:in .55s cubic-bezier(.16,1,.3,1) both}@keyframes in{from{opacity:0;transform:translateY(30px) scale(.95)}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row b{flex:1 1 180px}
+input,button{font:inherit;border-radius:99px;border:1px solid #fff3;background:#ffffff12;color:inherit;padding:11px 16px}button{cursor:pointer;transition:transform .2s}button:active{transform:scale(.92)}button.on{background:#f5f3ee;color:#111}input[type=number]{width:110px}
+#msg{position:fixed;left:50%;bottom:20px;translate:-50%;background:#f5f3ee;color:#111;padding:12px 20px;border-radius:99px}#msg:empty{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><main id="app"></main><div id="msg" role="status"></div>
+<script>
+const BASE=[{"n": "Spartan Cable Knit Sweater", "p": 899}, {"n": "Spartan Flare Formal", "p": 1199}, {"n": "Onyx Sweatpant", "p": 899}],$=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let token=sessionStorage.getItem('t'),D,tab='Products';
+const say=t=>{$('#msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',3000)};
+const api=async body=>{const r=await fetch('/api/store',{method:'POST',headers:{'Content-Type':'application/json',Authorization:token||''},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:'Server not reachable. Open this on the live site.'}));if(!r.ok||j.error){if(r.status==401&&body.action!='login'){token=null;login()}throw Error(j.error)}return j};
+const login=()=>{$('#app').innerHTML=`<h1>SPARTA<br>CONTROL</h1><form class="card row" id="f"><input name="email" type="email" placeholder="Admin email" required><input name="password" type="password" placeholder="Password" required><button class="on">Enter</button></form>`;
+$('#f').onsubmit=async e=>{e.preventDefault();try{token=(await api({action:'login',...Object.fromEntries(new FormData(e.target))})).token;sessionStorage.setItem('t',token);await load()}catch(x){say(x.message)}}};
+const load=async()=>{try{D=await api({action:'load'});draw()}catch(x){say(x.message);if(!D)login()}};
+const save=async()=>{try{await api({action:'save',data:D});say('Saved. Live on the site.')}catch(x){say(x.message)}draw()};
+const views={
+Products:()=>BASE.map((p,i)=>{const o=D.items[i]||{};return `<div class="card row"><b>${esc(p.n)}</b><button data-step="-50" data-i="${i}">−50</button><input type="number" min="1" data-price="${i}" value="${o.p||p.p}" aria-label="Price"><button data-step="50" data-i="${i}">+50</button><button data-off="${i}" class="${o.off?'':'on'}">${o.off?'Removed':'Live'}</button></div>`}).join('')+D.added.map((p,i)=>`<div class="card row"><img src="${p.img}" width="52" alt=""><b>${esc(p.n)}</b><input type="number" min="1" data-new="${i}" value="${p.p}" aria-label="Price"><button data-del="${i}">Delete</button></div>`).join('')+`<form class="card row" id="add"><b>Add product</b><input name="n" placeholder="Name" required><input name="p" type="number" min="1" placeholder="Price ৳" required><input name="f" type="file" accept="image/*" required><button class="on">Add</button></form>`,
+'Codes & offers':()=>`<form class="card row" id="code"><input name="code" placeholder="CODE" required><input name="pct" type="number" min="1" max="90" placeholder="% off" required><button class="on">Create code</button></form>`+D.codes.map((c,i)=>`<div class="card row"><b>${esc(c.code)} · ${c.pct}% off</b><button data-tog="${i}" class="${c.on?'on':''}">${c.on?'Active':'Off'}</button><button data-rm="${i}">Delete</button></div>`).join('')+`<form class="card row" id="ban"><input name="t" style="flex:1" placeholder="Offer banner text (empty = hidden)" value="${esc(D.banner)}"><button class="on">Publish offer</button></form>`,
+Reviews:()=>(D.reviews||[]).map(r=>`<div class="card row"><b>${'★'.repeat(r.stars)} ${esc(r.name)}<br><small>${esc(r.text)}</small></b><button data-ok="${r.id}" data-v="${r.ok?0:1}" class="${r.ok?'on':''}">${r.ok?'Showing':'Approve'}</button><button data-kill="${r.id}">Delete</button></div>`).join('')||'<div class="card">No reviews yet.</div>',
+Courier:()=>`<div class="card"><b>Carrybee</b><p>Not connected yet. Parcel booking gets added once the API keys are set up on the server.</p></div>`};
+const draw=()=>{$('#app').innerHTML=`<h1>SPARTA<br>CONTROL</h1><nav class="row">${Object.keys(views).map(k=>`<button data-tab="${k}" class="${k==tab?'on':''}">${k}</button>`).join('')}<button data-out>Log out</button></nav>`+views[tab]()};
+const item=i=>D.items[i]||(D.items[i]={});
+onclick=e=>{const d=e.target.dataset,rev=x=>api({action:'rev',...x}).then(load,er=>say(er.message));
+if(d.ok)return rev({id:d.ok,ok:+d.v});if(d.kill){if(e.target.textContent!='Sure?')return e.target.textContent='Sure?';return rev({id:d.kill,del:1})}
+if(d.tab){tab=d.tab;draw()}else if('out'in d){token=D=null;sessionStorage.clear();login()}
+else if(d.step){item(d.i).p=Math.max(1,(item(d.i).p||BASE[d.i].p)+ +d.step);save()}else if(d.off){item(d.off).off=!item(d.off).off;save()}
+else if(d.del&&e.target.textContent=='Sure?'){D.added.splice(d.del,1);save()}else if(d.del)e.target.textContent='Sure?';
+else if(d.tog){D.codes[d.tog].on^=1;save()}else if(d.rm){D.codes.splice(d.rm,1);save()}};
+onchange=e=>{const d=e.target.dataset,v=+e.target.value;if(v<1)return;if(d.price){item(d.price).p=v;save()}if(d.new){D.added[d.new].p=v;save()}};
+onsubmit=async e=>{const f=e.target;if(f.id=='f')return;e.preventDefault();const v=Object.fromEntries(new FormData(f));
+if(f.id=='add'){const im=await createImageBitmap(v.f),c=document.createElement('canvas'),k=Math.min(1,480/im.width);c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);D.added.push({n:v.n,p:+v.p,img:c.toDataURL('image/jpeg',.75)})}
+if(f.id=='code')D.codes.push({code:v.code.trim().toUpperCase(),pct:+v.pct,on:1});if(f.id=='ban')D.banner=v.t;save()};
+token?load():login();
+</script>
